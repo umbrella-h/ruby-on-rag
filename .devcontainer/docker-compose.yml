@@ -1,0 +1,23 @@
+services:
+  application:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        USERNAME: ${USER:-vscode}
+        USER_UID: 1000
+        USER_GID: 1000
+        TimeZone: Asia/Taipei
+    image: ruby-on-rag/development:latest
+    container_name: ruby-on-rag-development
+    env_file:
+      - ../.env
+    volumes:
+      - ..:/usr/workspace
+      - vscode-extensions:/home/${USER:-vscode}/.vscode-server/extensions
+      - vscode-extensions:/home/${USER:-vscode}/.vscode-server-insiders/extensions
+    command: sleep infinity
+
+volumes:
+  vscode-extensions:
+    name: ruby-on-rag-vscode-extensions

@@ -1,0 +1,43 @@
+{
+	"name": "ruby-on-rag",
+	"dockerComposeFile": [
+		"docker-compose.yml",
+		"docker-compose.override.yml"
+	],
+	"service": "application",
+	"workspaceFolder": "/usr/workspace",
+	"shutdownAction": "stopCompose",
+	"customizations": {
+		"vscode": {
+			"settings": {
+				"#terminal.integrated.profiles.linux#": "/bin/bash",
+				"cSpell.enabled": true,
+
+        /* Ruby core configuration */
+        "[ruby]": {
+          "editor.defaultFormatter": "Shopify.ruby-lsp",
+          "editor.formatOnSave": true,
+          "editor.tabSize": 2,
+          "editor.insertSpaces": true
+        },
+
+        /* ERB specific configuration using herb-lsp */
+        "[erb]": {
+          "editor.defaultFormatter": "marcoroth.herb-lsp",
+          "editor.formatOnSave": true
+        },
+
+        /* Herb LSP features */
+        "languageServerHerb.linter.enabled": true,
+        "languageServerHerb.formatter.enabled": true
+			},
+			"extensions": [
+				"Shopify.ruby-lsp",
+        "marcoroth.herb-lsp",
+        "aki77.rails-db-schema",
+				"streetsidesoftware.code-spell-checker",
+				"gruntfuggly.todo-tree"
+			]
+		}
+	}
+}
