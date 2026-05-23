@@ -1,4 +1,6 @@
 class ChatResponseJob < ApplicationJob
+  queue_as :high_priority
+
   def perform(chat_id, content)
     chat = Chat.find(chat_id)
 
