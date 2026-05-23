@@ -5,8 +5,6 @@ services:
       args:
         USER_UID: 1001
         USER_GID: 1001
-    volumes:
-      - ~/.gitconfig:/home/${USER}/.gitconfig:ro
     depends_on:
       - postgres
     ports:
@@ -34,6 +32,8 @@ services:
       - "30080:80"
     volumes:
       - pgadmin-data:/var/lib/pgadmin
+      - ./pgadmin-entrypoint.sh:/pgadmin-entrypoint.sh:ro
+    entrypoint: /bin/sh /pgadmin-entrypoint.sh
     depends_on:
       - postgres
 
