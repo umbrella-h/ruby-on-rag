@@ -15,7 +15,7 @@ class ChatsController < ApplicationController
     prompt = params.dig(:chat, :prompt)
     if prompt.present?
       @chat = Chat.create!(model: params.dig(:chat, :model).presence)
-      ChatResponseJob.perform_later(@chat.id, prompt)
+      ChatWithDocResponseJob.perform_later(@chat.id, prompt)
 
       redirect_to @chat, notice: "Chat was successfully created."
     end

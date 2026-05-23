@@ -9,6 +9,6 @@
   <div id="message_<%= user.id %>_content" class="whitespace-pre-wrap"><%= user.content %></div>
 
   <div>
-    <span class="text-sm text-gray-600"><%= user.created_at&.strftime("%I:%M %p") %></span>
+    <span class="text-sm text-gray-600"><%= user.created_at&.in_time_zone&.strftime("%I:%M %p") %></span>
   </div>
 </div>

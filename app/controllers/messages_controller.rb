@@ -4,7 +4,7 @@ class MessagesController < ApplicationController
   def create
     content = params.dig(:message, :content)
     if content.present?
-      ChatResponseJob.perform_later(@chat.id, content)
+      ChatWithDocResponseJob.perform_later(@chat.id, content)
 
       respond_to do |format|
         format.turbo_stream
