@@ -11,6 +11,6 @@
 
   <div>
     <strong class="block font-medium mb-1">Created:</strong>
-    <%= chat.created_at.strftime("%B %d, %Y at %I:%M %p") %>
+    <%= chat.created_at.in_time_zone.strftime("%B %d, %Y at %I:%M %p") %>
   </div>
 </div>
