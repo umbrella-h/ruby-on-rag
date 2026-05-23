@@ -54,6 +54,8 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+
+  gem "dotenv-rails", "~> 3.2"
 end
 
 group :development do
@@ -68,3 +70,13 @@ group :test do
 end
 
 gem "ruby_llm", "~> 1.15"
+
+gem "neighbor", "~> 1.0"
+
+gem "tiktoken_ruby", "~> 0.0.6"
+
+# Sentence segmentation for text chunking
+gem "pragmatic_segmenter", "~> 0.3"
+
+# Markdown rendering for messages and sources
+gem "redcarpet", "~> 3.6"

@@ -11,7 +11,7 @@ default: &default
 
 development:
   <<: *default
-  database: <%= ENV.fetch("DB_DATABASE", "ruby_on_rag_development") %>
+  database: <%= ENV.fetch("DB_DATABASE", "ruby_on_rag") %>
 
 test:
   <<: *default
