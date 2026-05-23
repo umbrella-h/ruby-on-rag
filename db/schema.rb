@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_10_043353) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_14_191746) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "vector"
 
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
@@ -49,6 +50,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_10_043353) do
     t.index ["model_id"], name: "index_chats_on_model_id"
   end
 
+  create_table "document_chunks", force: :cascade do |t|
+    t.integer "chunk_index"
+    t.jsonb "chunk_metadata"
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.bigint "document_id", null: false
+    t.vector "embedding", limit: 1536, null: false
+    t.text "heading_path"
+    t.datetime "updated_at", null: false
+    t.index ["document_id"], name: "index_document_chunks_on_document_id"
+    t.index ["embedding"], name: "index_document_chunks_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+  end
+
+  create_table "documents", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "file_hash", limit: 64, null: false
+    t.string "filename", limit: 255, null: false
+    t.datetime "indexed_at"
+    t.string "language", null: false
+    t.string "status", default: "created", null: false
+    t.datetime "updated_at", null: false
+    t.index ["filename"], name: "index_documents_on_filename", unique: true
+  end
+
   create_table "messages", force: :cascade do |t|
     t.integer "cache_creation_tokens"
     t.integer "cached_tokens"
@@ -60,6 +85,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_10_043353) do
     t.bigint "model_id"
     t.integer "output_tokens"
     t.string "role", null: false
+    t.jsonb "sources"
     t.text "thinking_signature"
     t.text "thinking_text"
     t.integer "thinking_tokens"
@@ -107,6 +133,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_10_043353) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "chats", "models"
+  add_foreign_key "document_chunks", "documents"
   add_foreign_key "messages", "chats"
   add_foreign_key "messages", "models"
   add_foreign_key "messages", "tool_calls"
