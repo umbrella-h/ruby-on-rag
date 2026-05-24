@@ -8,7 +8,7 @@
 - [主要功能](#主要功能)
 - [使用到的技術](#使用到的技術)
 - [開發環境設置](#開發環境設置)
-- [環境變數設定](#環境變數設定)
+- [環境變數說明](#環境變數說明)
 - [RAG 工作原理](#rag-工作原理)
 - [文件索引](#文件索引)
 - [調整參數](#調整參數)
@@ -147,7 +147,11 @@
 
 ### 快速開始
 
-#### 1. 複製應用程式環境變數
+#### 1. 複製環境變數
+
+```bash
+cp .env.infra.example .env.infra
+```
 
 ```bash
 cp .env.example .env
@@ -155,8 +159,6 @@ cp .env.example .env
 # 編輯 .env 設定 OpenAI API Key
 # OPENAI_API_KEY=sk-...
 ```
-
-> **提示**：資料庫和 pgAdmin 的設定已經預先配置好（`.devcontainer/.env.infra` 和 `docker-compose.override.yml`），無需手動設置。如需調整 UID/GID 或資料庫密碼，可直接編輯這些檔案。
 
 #### 2. 在 VS Code 中開啟
 
@@ -221,33 +223,7 @@ bin/dev
 
 ---
 
-## 環境變數設定
-
-環境變數的完整說明請參考 [.env.example](.env.example) 檔案。
-
-### 快速設定步驟
-
-1. **複製範例檔案**
-   ```bash
-   cp .env.example .env
-   ```
-
-2. **設定必要參數**
-   ```bash
-   # 編輯 .env 檔案
-   # 最重要的是設定 OpenAI API Key
-   OPENAI_API_KEY=sk-your-api-key-here
-
-   # 設定知識庫領域（選用，會影響系統提示詞）
-   KNOWLEDGE_BASE_DOMAIN=台灣美食文化
-   ```
-
-3. **其他參數使用預設值即可**
-   - 資料庫設定：已針對 Docker 環境配置好
-   - 檢索參數：預設值適合大多數情境
-   - 需要時可參考 .env.example 的註解進行調整
-
-### 重要參數說明
+## 環境變數說明
 
 | 參數 | 預設值 | 說明 |
 |-----|-------|------|
