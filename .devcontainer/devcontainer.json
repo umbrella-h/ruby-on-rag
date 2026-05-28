@@ -1,8 +1,8 @@
 {
   "name": "ruby-on-rag",
   "dockerComposeFile": [
-    "docker-compose.yml",
-    "docker-compose.override.yml"
+    "../docker-compose.yml",
+    "../docker-compose.override.yml"
   ],
   "service": "application",
   "workspaceFolder": "/usr/workspace",
