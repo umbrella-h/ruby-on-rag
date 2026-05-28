@@ -2,6 +2,8 @@
 
 # DocumentChunk model for storing embedded text chunks
 class DocumentChunk < ApplicationRecord
+  include DocumentChunk::Searchable
+
   # Enable vector similarity search with Neighbor gem
   has_neighbors :embedding
 
@@ -26,8 +28,9 @@ class DocumentChunk < ApplicationRecord
 
   # Validate embedding dimensions
   def embedding_dimensions
-    if embedding.present? && embedding.size != 1536
-      errors.add(:embedding, "must have 1536 dimensions")
+    expected = RubyLLM.models.find(RubyLLM.config.default_embedding_model).max_output_tokens
+    if embedding.present? && embedding.size != expected
+      errors.add(:embedding, "must have #{expected} dimensions")
     end
   end
 end

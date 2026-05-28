@@ -104,15 +104,6 @@ class DocumentsController < ApplicationController
     end
   end
 
-  def index_all
-    # Enqueue parallel jobs for each pending document
-    pending_documents = Document.where(status: :created)
-
-    pending_documents.each do |document|
-      IndexDocumentJob.perform_later(document.id)
-    end
-  end
-
   def reindex_selected
     document_ids = params[:document_ids] || []
 
