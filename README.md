@@ -28,7 +28,8 @@
 
 考量教學時間與主題聚焦，本專案**不包含**以下內容：
 
-- **Production Ready 考量**：未處理生產環境的效能改善、錯誤處理、監控、安全性等議題
+- **效能、監控與安全性**：未處理
+- **對話歷史截斷**：完整的對話歷史會隨著輪次增加一併送出，沒有 token budget 管理。長對話可能逼近模型的 context window 上限並增加 API 成本，正式產品需自行實作截斷策略（如滑動視窗、摘要壓縮等）
 - **部署設定**：不涵蓋部署到雲端平台的相關設定與最佳實踐
 - **UI/UX 設計**：介面以功能展示為主，未進行使用者體驗優化
 - **雲端儲存整合**：目前僅使用 ActiveStorage 本地儲存，未配置 S3/Azure/GCS
@@ -59,7 +60,6 @@
 - 兩階段搜尋策略：
   1. 系統自動搜尋
   2. LLM 工具輔助搜尋（Agentic RAG with Function Calling，當初始結果品質不佳時）
-- Token 預算管理（避免超出 context window）
 
 ### 來源追蹤
 - 自動標記回答來源
@@ -100,11 +100,11 @@
 
 ### 背景任務
 
-專案已安裝 Rails 8 的 Solid 家族 以取代 Redis，但目前開發環境（development）尚未切換至正式配置，而是維持輕量的記憶體模式：
+使用 Rails 8 的 Solid 家族，以 PostgreSQL 取代 Redis，所有狀態共用同一個 `ruby_on_rag` 資料庫：
 
-- Solid Queue（工作佇列）：目前使用 adapter: async。任務直接在本機記憶體執行，免開背景程序，但重啟 Server 任務會遺失。
-- Solid Cache（快取）：尚未正式啟用，目前本機仍沿用 Rails 預設的記憶體或檔案快取。
-- Solid Cable（即時通訊）：目前使用 adapter: async。WebSocket 廣播在單一行程的記憶體內完成，尚未透過資料庫轉發。
+- **Solid Queue**（工作佇列）：已啟用。排程分為 `high_priority`（聊天回應、Turbo broadcast）與 `default`（文件索引）兩個 queue，確保大量索引時聊天仍保持流暢。
+- **Solid Cable**（即時通訊）：已啟用。WebSocket 廣播透過資料庫轉發，支援較大的訊息 payload。
+- **Solid Cache**（快取）：尚未啟用，目前沿用 Rails 預設的記憶體快取。
 
 ### 開發工具
 - **Docker** + **Docker Compose**
@@ -142,7 +142,7 @@
 - **映像檔**：`dpage/pgadmin4:latest`
 - **Port**：`30080` → 容器內 `80`
 - **網址**：http://localhost:30080
-- **登入資訊**：請查看 `.devcontainer/.env.infra` 中的 `PGADMIN_DEFAULT_EMAIL` 和 `PGADMIN_DEFAULT_PASSWORD`
+- **登入資訊**：請查看 `.env.infra` 中的 `PGADMIN_DEFAULT_EMAIL` 和 `PGADMIN_DEFAULT_PASSWORD`
 - **自動配置**：PostgreSQL 連線會在啟動時自動建立，無需手動設定
 
 ### 快速開始
@@ -218,7 +218,7 @@ bin/dev
 
 - **應用程式**：http://localhost:33000
 - **pgAdmin**：http://localhost:30080
-  - 登入資訊請查看 `.devcontainer/.env.infra`
+  - 登入資訊請查看 `.env.infra`
   - **資料庫連線已自動配置**，登入後即可在左側看到「ruby_on_rag_postgres」伺服器
 
 ---
@@ -230,6 +230,7 @@ bin/dev
 | `OPENAI_API_KEY` | (必填) | OpenAI API 金鑰 |
 | `DEFAULT_DOCUMENT_LANGUAGE` | zh | 文件預設語言（zh, en, ja, ko, es, fr, de） |
 | `CHUNK_SIZE` | 1500 | 每個文件切塊的最大 token 數 |
+| `CHUNK_OVERLAP` | 64 | 相鄰 chunk 之間的重疊 token 數 |
 | `TOP_K_RESULTS` | 7 | 檢索回傳的結果數量 |
 | `SIMILARITY_THRESHOLD` | 0.4 | 相似度門檻（越高越嚴格） |
 | `TOOL_TRIGGER_THRESHOLD` | 0.6 | 觸發 LLM 工具搜尋的門檻 |
@@ -250,7 +251,8 @@ bin/dev
 
 3. **品質評估**
    - 檢查最高相似度分數
-   - 如果分數 < TOOL_TRIGGER_THRESHOLD：進入步驟 4
+   - 如果完全沒找到結果：進入步驟 4
+   - 如果分數 < TOOL_TRIGGER_THRESHOLD：進入步驟 4（附帶初步結果）
    - 如果分數 ≥ TOOL_TRIGGER_THRESHOLD：跳到步驟 5
 
 4. **LLM 工具輔助搜尋（Agentic RAG）**（可選）
@@ -288,8 +290,6 @@ bin/dev
 
 ### 切塊策略
 
-使用 `Rag::MarkdownChunker` 處理文件：
-
 1. **結構解析**
    - 識別 Markdown 標題階層（# ## ### ...）
    - 保留完整的 Section 路徑
@@ -311,26 +311,16 @@ bin/dev
 
 ### 向量化與儲存
 
+切塊、embedding、儲存邏輯封裝在 `Document::Indexable` concern，呼叫 `document.index!` 即可完整執行：
+
 ```ruby
-# 1. 文件切塊（支援語言參數）
-language = document.language || "zh"
-chunker = Rag::MarkdownChunker.new(language: language)
-chunks = chunker.chunk_document(content, filename)
+# Document model 透過 Document::Indexable concern 提供 index! 方法
+document.index!
 
-# 2. 批次生成 embedding
-embeddings = Rag::EmbeddingService.new.embed_batch(chunks)
-
-# 3. 儲存到 PostgreSQL + pgvector
-chunks.each_with_index do |chunk, i|
-  DocumentChunk.create!(
-    document: document,
-    content: chunk[:content],
-    embedding: embeddings[i],
-    heading_path: chunk[:heading_path],
-    chunk_index: chunk[:chunk_index],
-    metadata: chunk[:metadata]
-  )
-end
+# index! 內部流程：
+# 1. 切塊（依文件語言做句子邊界切分）
+# 2. 批次呼叫 OpenAI Embeddings API
+# 3. 儲存 chunks 到 PostgreSQL + pgvector
 ```
 
 ---
@@ -385,44 +375,42 @@ OPENAI_MAX_TOKENS=3000         # 更長的回答（預設 2000）
 ```
 .
 ├── app/
+│   ├── agents/               # RubyLLM Agent
+│   │   └── chat_with_doc_agent.rb
 │   ├── controllers/          # 控制器
 │   ├── jobs/                 # 背景任務
-│   │   ├── chat_response_job.rb
+│   │   ├── chat_response_job.rb          # RubyLLM 預設模式參考實作（未啟用）
 │   │   ├── chat_with_doc_response_job.rb
-│   │   └── document_index_job.rb
+│   │   └── index_document_job.rb
 │   ├── models/               # 資料模型
+│   │   ├── concerns/
+│   │   │   ├── document/
+│   │   │   │   └── indexable.rb      # 切塊、embedding、索引邏輯
+│   │   │   └── document_chunk/
+│   │   │       └── searchable.rb     # 向量檢索、結果格式化邏輯
 │   │   ├── chat.rb
-│   │   ├── message.rb
 │   │   ├── document.rb
-│   │   └── document_chunk.rb
-│   ├── services/rag/         # RAG 核心服務
-│   │   ├── context_formatter.rb      # 上下文格式化
-│   │   ├── document_indexer.rb       # 文件索引器
-│   │   ├── embedding_service.rb      # Embedding 服務
-│   │   ├── markdown_chunker.rb       # Markdown 切塊器
-│   │   ├── token_budget_manager.rb   # Token 預算管理器
-│   │   └── vector_retriever.rb       # 向量檢索器
-│   ├── tools/                # LLM 工具
-│   │   └── document_search.rb        # 文件搜尋工具
+│   │   ├── document_chunk.rb
+│   │   └── message.rb
+│   ├── tools/
+│   │   └── document_search.rb        # LLM Function Calling 工具
 │   └── views/                # 視圖
 ├── config/
-│   ├── database.yml          # 資料庫設定
-│   ├── queue.yml            # Solid Queue 設定
-│   ├── storage.yml          # ActiveStorage 設定
-│   └── cable.yml            # ActionCable 設定
+│   ├── initializers/
+│   │   ├── ruby_llm.rb               # LLM 模型設定
+│   │   └── turbo_broadcast_queue.rb  # Turbo broadcast job 排到 high_priority
+│   ├── database.yml
+│   ├── queue.yml
+│   ├── storage.yml
+│   └── cable.yml
 ├── db/
-│   ├── migrate/             # 資料庫 migrations
-│   └── schema.rb            # 資料庫 schema
-├── storage/                 # ActiveStorage 本地儲存目錄
-├── .devcontainer/           # Dev Container 設定
-│   ├── docker-compose.yml
-│   ├── docker-compose.override.example.yml
-│   ├── Dockerfile
-│   ├── init-db.sql
-│   └── .env.infra
-├── .env.example             # 環境變數範例
-├── Gemfile                  # Ruby 相依套件
-└── README.md               # 本文件
+│   ├── migrate/
+│   └── schema.rb
+├── storage/                  # ActiveStorage 本地儲存目錄
+├── docker-compose.yml        # Dev Container 服務定義
+├── .env.example              # 環境變數範例
+├── Gemfile
+└── README.md
 ```
 
 ---
