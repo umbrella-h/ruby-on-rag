@@ -42,6 +42,8 @@ class Document < ApplicationRecord
     failed: "failed"
   }, default: :created
 
+  include Document::Indexable
+
   # Associations
   has_many :document_chunks, dependent: :destroy
   has_one_attached :file

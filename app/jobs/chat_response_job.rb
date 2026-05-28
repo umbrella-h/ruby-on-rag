@@ -1,3 +1,5 @@
+# Reference implementation of the default RubyLLM streaming job pattern.
+# Not used in any feature — see ChatWithDocResponseJob for the RAG-enabled version.
 class ChatResponseJob < ApplicationJob
   queue_as :high_priority
 

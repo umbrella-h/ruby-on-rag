@@ -7,7 +7,7 @@
     <h1 class="font-bold text-4xl">Documents</h1>
 
     <div class="flex items-center gap-2">
-      <%= button_to "Reindex Selected", reindex_selected_documents_path,
+      <%= button_to "Index Selected", reindex_selected_documents_path,
           method: :post,
           class: "rounded-md px-3.5 py-2.5 bg-blue-400 hover:bg-blue-500 text-white block font-medium cursor-pointer",
           form: {
@@ -17,8 +17,6 @@
               action: "submit->documents#submitReindex turbo:submit-end->documents#clearSelection"
             }
           } %>
-
-      <%= button_to "Index All", index_all_documents_path, method: :post, class: "rounded-md px-3.5 py-2.5 bg-blue-400 hover:bg-blue-500 text-white block font-medium cursor-pointer" %>
 
       <button
         type="button"
@@ -91,7 +89,7 @@
         <p class="text-gray-500 mb-4">No documents found.</p>
 
         <p class="text-sm text-gray-400">
-          Click "Index All" to start indexing markdown files.
+          Upload files and use "Index Selected" to start indexing.
         </p>
       </div>
     <% end %>

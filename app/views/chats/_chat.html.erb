@@ -6,7 +6,7 @@
 
   <div>
     <strong class="block font-medium mb-1">Messages:</strong>
-    <%= chat.messages.count %>
+    <%= chat.messages.where.not(role: :system).count %>
   </div>
 
   <div>

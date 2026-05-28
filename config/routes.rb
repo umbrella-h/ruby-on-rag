@@ -11,7 +11,6 @@ Rails.application.routes.draw do
 
   resources :documents, only: [ :index, :show, :create, :destroy ] do
     collection do
-      post :index_all
       post :reindex_selected
     end
   end
