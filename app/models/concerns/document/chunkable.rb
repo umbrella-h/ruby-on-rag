@@ -201,8 +201,8 @@ module Document::Chunkable
     text.length / 4
   end
 
-  def chunking_chunk_size = @chunking_chunk_size ||= ENV.fetch("CHUNK_SIZE", 1500).to_i
-  def chunking_overlap = @chunking_overlap ||= ENV.fetch("CHUNK_OVERLAP", 50).to_i
+  def chunking_chunk_size = @chunking_chunk_size ||= RagConfig[:chunk_size]
+  def chunking_overlap = @chunking_overlap ||= RagConfig[:chunk_overlap]
   def chunking_tokenizer = @chunking_tokenizer ||= Tiktoken.encoding_for_model("gpt-3.5-turbo")
   def normalized_chunking_language = @normalized_chunking_language ||= normalize_language(language)
 end

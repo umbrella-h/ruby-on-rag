@@ -3,8 +3,7 @@
 # RAG tool that searches the knowledge base for relevant information
 # The LLM will automatically call this tool when it needs information from the knowledge base
 class DocumentSearch < RubyLLM::Tool
-  domain = ENV.fetch("KNOWLEDGE_BASE_DOMAIN", "specific topics and documentation")
-  description "Searches the knowledge base for information about #{domain}. Use this tool when the user's question requires specific facts or details from the knowledge base."
+  description "Searches the knowledge base for information about #{RagConfig[:knowledge_base_domain]}. Use this tool when the user's question requires specific facts or details from the knowledge base."
 
   param :query, type: :string, desc: "The search query to find relevant documents in the knowledge base (keep it concise, under 200 characters)"
   param :top_k, type: :integer, desc: "Number of results to return (1-50, default from ENV)", required: false
@@ -14,7 +13,7 @@ class DocumentSearch < RubyLLM::Tool
     chunks = DocumentChunk.search(
       query,
       top_k: top_k&.to_i,
-      similarity_threshold: ENV.fetch("SIMILARITY_THRESHOLD", 0.7).to_f,
+      similarity_threshold: RagConfig[:similarity_threshold],
       use_mmr: use_mmr
     )
 

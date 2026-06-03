@@ -27,7 +27,7 @@ module Document::Embeddable
   end
 
   def generate_embeddings_batch(texts)
-    batch_size = ENV.fetch("EMBEDDING_BATCH_SIZE", 100).to_i
+    batch_size = RagConfig[:embedding_batch_size]
     embedding_model = RubyLLM.config.default_embedding_model
     embeddings = []
     total_batches = (texts.size.to_f / batch_size).ceil

@@ -7,9 +7,6 @@
 # Ignore bundler config.
 /.bundle
 
-# Ignore docker compose override files in all directories.
-**/docker-compose.override.yml
-
 # Ignore all environment files except example files.
 **/.env*
 !**/.env.example
@@ -42,5 +39,3 @@
 /app/assets/builds/*
 !/app/assets/builds/.keep
 
-# Ignore default RAG source file directory
-/rag_source_files

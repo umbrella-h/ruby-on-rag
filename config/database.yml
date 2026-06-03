@@ -13,10 +13,6 @@ development:
   <<: *default
   database: <%= ENV.fetch("DB_DATABASE", "ruby_on_rag") %>
 
-test:
-  <<: *default
-  database: <%= ENV.fetch("DB_DATABASE_TEST", "ruby_on_rag_test") %>
-
 production:
   <<: *default
   database: <%= ENV.fetch("DB_DATABASE_PRODUCTION", "ruby_on_rag_production") %>

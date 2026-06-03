@@ -9,7 +9,7 @@ class ChatWithDocAgent < RubyLLM::Agent
 
   tools { search_result_info.tool_available ? [ DocumentSearch ] : [] }
 
-  temperature { ENV.fetch("OPENAI_TEMPERATURE", 0.7).to_f }
+  temperature { OpenAIConfig[:temperature] }
 
-  params { { max_tokens: ENV.fetch("OPENAI_MAX_TOKENS", 2000).to_i } }
+  params { { max_tokens: OpenAIConfig[:max_tokens] } }
 end

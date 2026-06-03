@@ -30,7 +30,7 @@ class DocumentsController < ApplicationController
   def create
     uploaded_files = params[:file]
     auto_index = params[:auto_index] == "1"
-    language = params[:language].presence || ENV.fetch("DEFAULT_DOCUMENT_LANGUAGE", "zh")
+    language = params[:language].presence || RagConfig[:default_document_language]
 
     if uploaded_files.blank?
       redirect_to documents_path, alert: "Please select files to upload"

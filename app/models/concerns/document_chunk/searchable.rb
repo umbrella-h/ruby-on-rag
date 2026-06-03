@@ -5,11 +5,11 @@ module DocumentChunk::Searchable
 
   class_methods do
     def search(query, top_k: nil, similarity_threshold: nil, use_mmr: nil, mmr_lambda: nil, mmr_fetch_k: nil)
-      top_k = (top_k || ENV.fetch("TOP_K_RESULTS", 5)).to_i
-      similarity_threshold = (similarity_threshold || ENV.fetch("SIMILARITY_THRESHOLD", 0.7)).to_f
-      use_mmr = use_mmr.nil? ? ENV.fetch("USE_MMR", "false") == "true" : use_mmr
-      mmr_lambda = (mmr_lambda || ENV.fetch("MMR_LAMBDA", 0.5)).to_f
-      mmr_fetch_k = (mmr_fetch_k || ENV.fetch("MMR_FETCH_K", 20)).to_i
+      top_k = (top_k || RagConfig[:top_k_results]).to_i
+      similarity_threshold = (similarity_threshold || RagConfig[:similarity_threshold]).to_f
+      use_mmr = use_mmr.nil? ? RagConfig[:use_mmr] : use_mmr
+      mmr_lambda = (mmr_lambda || RagConfig[:mmr_lambda]).to_f
+      mmr_fetch_k = (mmr_fetch_k || RagConfig[:mmr_fetch_k]).to_i
 
       query_embedding = RubyLLM.embed(query, model: RubyLLM.config.default_embedding_model).vectors
 
