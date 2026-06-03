@@ -15,7 +15,7 @@ module Document::Indexable
       return
     end
 
-    content = file.download
+    content = file.download.force_encoding("UTF-8")
     document_chunks.destroy_all
 
     chunks = chunk_document(content, filename)
