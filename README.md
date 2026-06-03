@@ -117,7 +117,7 @@
 ### 前置需求
 
 - Docker
-- VS Code（推薦）+ Dev Containers 擴充功能
+- VS Code + Dev Containers 擴充功能
 
 ### 服務架構
 
@@ -203,7 +203,7 @@ bin/setup
 - **應用程式**：http://localhost:33000
 - **pgAdmin**：http://localhost:30080
   - 登入資訊請查看 `.env`（`PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD`）
-  - 登入後左側會看到「ruby_on_rag_postgres」伺服器，第一次連線需輸入 `POSTGRES_PASSWORD`
+  - 登入後點擊左側展開 Servers，可以看到「ruby_on_rag_postgres」伺服器，第一次連線會跳出需輸入密碼 `POSTGRES_PASSWORD` 的對話框
 
 ### 如果需要重置環境
 
@@ -289,6 +289,9 @@ docker volume ls
 
 ```
 .
+├── .devcontainer/            # VS Code Dev Container 設定
+│   ├── devcontainer.json
+│   └── Dockerfile
 ├── app/
 │   ├── agents/               # RubyLLM Agent
 │   │   └── chat_with_doc_agent.rb
@@ -300,27 +303,39 @@ docker volume ls
 │   ├── models/               # 資料模型
 │   │   ├── concerns/
 │   │   │   ├── document/
-│   │   │   │   └── indexable.rb      # 切塊、embedding、索引邏輯
+│   │   │   │   ├── chunkable.rb      # 文件切塊邏輯
+│   │   │   │   ├── embeddable.rb     # Embedding 向量化邏輯
+│   │   │   │   └── indexable.rb      # 索引流程協調（組合 chunkable + embeddable）
 │   │   │   └── document_chunk/
 │   │   │       └── searchable.rb     # 向量檢索、結果格式化邏輯
 │   │   ├── chat.rb
 │   │   ├── document.rb
 │   │   ├── document_chunk.rb
-│   │   └── message.rb
+│   │   ├── message.rb
+│   │   ├── model.rb                  # RubyLLM 模型清單快取
+│   │   └── tool_call.rb              # Function Calling 工具呼叫記錄
+│   ├── prompts/              # LLM Prompt 模板
+│   │   └── chat_with_doc_agent/
+│   │       └── instructions.txt.erb  # Agent 系統提示詞
 │   ├── tools/
 │   │   └── document_search.rb        # LLM Function Calling 工具
 │   └── views/                # 視圖
 ├── config/
 │   ├── initializers/
-│   │   ├── ruby_llm.rb               # LLM 模型設定
-│   │   └── turbo_broadcast_queue.rb  # Turbo broadcast job 排到 high_priority
+│   │   ├── rag_config.rb             # 載入 rag.yml 與 openai.yml 設定
+│   │   └── ruby_llm.rb               # LLM 模型設定
 │   ├── database.yml
+│   ├── openai.yml            # OpenAI 模型與 API 設定
 │   ├── queue.yml
+│   ├── rag.yml               # RAG 參數設定（chunk size、top-k、相似度門檻等）
 │   ├── storage.yml
 │   └── cable.yml
 ├── db/
 │   ├── migrate/
-│   └── schema.rb
+│   ├── schema.rb
+│   ├── queue_schema.rb       # Solid Queue schema
+│   ├── cable_schema.rb       # Solid Cable schema
+│   └── cache_schema.rb       # Solid Cache schema（備用）
 ├── storage/                  # ActiveStorage 本地儲存目錄
 ├── docker-compose.yml        # Dev Container 服務定義（application / postgres / pgAdmin）
 ├── pgadmin-servers.json      # pgAdmin 連線預設設定
