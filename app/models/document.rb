@@ -60,7 +60,7 @@ class Document < ApplicationRecord
   private
 
   def set_default_language
-    self.language ||= ENV.fetch("DEFAULT_DOCUMENT_LANGUAGE", "zh")
+    self.language ||= RagConfig[:default_document_language]
   end
 
   public

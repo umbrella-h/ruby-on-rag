@@ -1,8 +1,7 @@
 {
   "name": "ruby-on-rag",
   "dockerComposeFile": [
-    "../docker-compose.yml",
-    "../docker-compose.override.yml"
+    "../docker-compose.yml"
   ],
   "service": "application",
   "workspaceFolder": "/usr/workspace",
@@ -13,7 +12,8 @@
         "#terminal.integrated.profiles.linux#": "/bin/bash",
         "cSpell.enabled": true,
 
-        /* Force ruby-lsp to use ruby from PATH instead of the default /usr/bin/ruby */
+        /* Force ruby-lsp to use ruby from PATH ins
+        tead of the default /usr/bin/ruby */
         "rubyLsp.rubyVersionManager": {
           "identifier": "custom"
         },

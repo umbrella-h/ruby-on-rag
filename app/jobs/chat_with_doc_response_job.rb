@@ -36,9 +36,9 @@ class ChatWithDocResponseJob < ApplicationJob
   def build_search_context(content)
     chunks = DocumentChunk.search(
       content,
-      top_k: ENV.fetch("TOP_K_RESULTS", 5).to_i,
-      similarity_threshold: ENV.fetch("SIMILARITY_THRESHOLD", 0.4).to_f,
-      use_mmr: ENV.fetch("USE_MMR", "false") == "true"
+      top_k: RagConfig[:top_k_results],
+      similarity_threshold: RagConfig[:similarity_threshold],
+      use_mmr: RagConfig[:use_mmr]
     )
 
     if chunks.empty?
@@ -46,7 +46,7 @@ class ChatWithDocResponseJob < ApplicationJob
     end
 
     max_score = chunks.map { |c| c[:similarity_score] }.max
-    threshold = ENV.fetch("TOOL_TRIGGER_THRESHOLD", 0.6).to_f
+    threshold = RagConfig[:tool_trigger_threshold]
 
     SearchResultInfo.new(
       context: DocumentChunk.format_for_llm(chunks),

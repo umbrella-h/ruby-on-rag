@@ -10,8 +10,7 @@
 - [開發環境設置](#開發環境設置)
 - [環境變數說明](#環境變數說明)
 - [RAG 工作原理](#rag-工作原理)
-- [文件索引](#文件索引)
-- [調整參數](#調整參數)
+- [專案結構](#專案結構)
 
 ---
 
@@ -28,11 +27,11 @@
 
 考量教學時間與主題聚焦，本專案**不包含**以下內容：
 
-- **效能、監控與安全性**：未處理
 - **對話歷史截斷**：完整的對話歷史會隨著輪次增加一併送出，沒有 token budget 管理。長對話可能逼近模型的 context window 上限並增加 API 成本，正式產品需自行實作截斷策略（如滑動視窗、摘要壓縮等）
-- **部署設定**：不涵蓋部署到雲端平台的相關設定與最佳實踐
-- **UI/UX 設計**：介面以功能展示為主，未進行使用者體驗優化
-- **雲端儲存整合**：目前僅使用 ActiveStorage 本地儲存，未配置 S3/Azure/GCS
+- **Prompt Injection 的進階議題**：本專案僅實作基礎 prompt，以展示 RAG 流程為主。Prompt Injection 安全性議題不在本次教學範疇內。
+- **UI/UX 設計**：介面以基本功能展示為主，未進行使用者體驗改善。
+- **部署設定**：不涵蓋部署到雲端平台的相關設定與最佳實踐。
+- **雲端儲存整合**：目前僅使用 ActiveStorage 本地儲存，未配置 S3/Azure/GCS。
 
 > 本專案適合作為學習 RAG 概念、Ruby LLM 整合的起點，若要用於正式產品，建議根據實際需求自行補強。
 
@@ -117,7 +116,7 @@
 
 ### 前置需求
 
-- Docker Desktop
+- Docker
 - VS Code（推薦）+ Dev Containers 擴充功能
 
 ### 服務架構
@@ -125,7 +124,7 @@
 專案使用 Docker Compose 管理以下服務：
 
 #### 1. Application (Ruby on Rails)
-- **容器名稱**：`local-dev-ruby-on-rag`
+- **容器名稱**：`ruby-on-rag-development`
 - **Port**：`33000` → 容器內 `3000`
 - **說明**：主要的 Rails 應用程式
 
@@ -142,22 +141,27 @@
 - **映像檔**：`dpage/pgadmin4:latest`
 - **Port**：`30080` → 容器內 `80`
 - **網址**：http://localhost:30080
-- **登入資訊**：請查看 `.env.infra` 中的 `PGADMIN_DEFAULT_EMAIL` 和 `PGADMIN_DEFAULT_PASSWORD`
-- **自動配置**：PostgreSQL 連線會在啟動時自動建立，無需手動設定
+- **登入資訊**：請查看 `.env` 中的 `PGADMIN_DEFAULT_EMAIL` 和 `PGADMIN_DEFAULT_PASSWORD`
+- **自動配置**：PostgreSQL 連線設定會在啟動時自動載入，登入後第一次連線需輸入資料庫密碼（`POSTGRES_PASSWORD`）
 
 ### 快速開始
 
-#### 1. 複製環境變數
-
-```bash
-cp .env.infra.example .env.infra
-```
+#### 1. 複製設定檔
 
 ```bash
 cp .env.example .env
+```
 
-# 編輯 .env 設定 OpenAI API Key
-# OPENAI_API_KEY=sk-...
+接著編輯 `.env`：
+
+```bash
+# 必填：設定 OpenAI API Key
+OPENAI_API_KEY=sk-...
+
+# 視系統調整 UID/GID（查詢方式：執行 `id -u` 和 `id -g`）
+# macOS 通常是 501/20，Linux 通常是 1000/1000
+USER_UID=1000
+USER_GID=1000
 ```
 
 #### 2. 在 VS Code 中開啟
@@ -165,61 +169,56 @@ cp .env.example .env
 ```bash
 # 用 VS Code 開啟專案
 code .
-
-# VS Code 會提示「在 Dev Container 中重新開啟」
-# 點擊「Reopen in Container」
 ```
+
+VS Code 通常會在右下角跳出「Reopen in Container」提示，點擊即可進入 Dev Container。
+
+若提示沒有出現，可以手動觸發：按 `Cmd+Shift+P`（Windows/Linux 為 `Ctrl+Shift+P`）開啟指令面板，輸入 `Reopen in Container` 後按 Enter。
 
 Dev Container 會自動：
 - 啟動 PostgreSQL 資料庫（含 pgvector 擴充）
-- 啟動 pgAdmin（已預先配置連線）
-- 建立應用程式資料庫（`ruby_on_rag`）
+- 自動建立 `ruby_on_rag` 資料庫（透過 `POSTGRES_DB` 環境變數）
+- 啟動 pgAdmin（已預先載入連線設定）
 
-#### 3. 安裝相依套件
+#### 3. 初始化並啟動
 
 Dev Container 啟動後，在終端機執行：
 
 ```bash
-bundle install
+bin/setup
 ```
 
-#### 4.初始化資料表
+這會依序執行：
+- `bundle install`（安裝相依套件）
+- `bin/rails db:prepare`（建立資料表，新環境載入 schema、舊環境跑 migration）
+- `bin/rails ruby_llm:load_models`（拉取模型清單）
+- `bin/dev`（啟動 Rails server、Tailwind CSS watcher、Solid Queue worker）
 
-**如果是全新的資料庫（第一次設定）**：
+> **如果只需要啟動伺服器**：直接執行 `bin/dev` 即可。
 
-```bash
-bin/rails db:schema:load
-```
+> 各步驟的細節請參考 [bin/setup](bin/setup) 與 [bin/dev](bin/dev) 。
 
-**如果資料庫已經存在（例如：git pull 新的 migration 檔後）**：
-
-```bash
-bin/rails db:migrate
-```
-
-> **說明**：
-> - `db:schema:load`：直接載入完整的資料表結構，適用於全新環境的初始化，速度較快
-> - `db:migrate`：逐步執行尚未執行的 migration 檔案，適用於已有資料庫的更新，可保留現有資料
-
-#### 5. 啟動開發伺服器
-
-```bash
-bin/dev
-```
-
-這會同時啟動：
-- Rails server (http://localhost:33000)
-- Tailwind CSS watcher
-- Solid Queue worker（背景任務處理器）
-
-> **提示**：確保所有服務都正常啟動。如果遇到問題，可以查看終端輸出或 `log/development.log`。
-
-#### 6. 存取應用程式
+#### 7. 存取應用程式
 
 - **應用程式**：http://localhost:33000
 - **pgAdmin**：http://localhost:30080
-  - 登入資訊請查看 `.env.infra`
-  - **資料庫連線已自動配置**，登入後即可在左側看到「ruby_on_rag_postgres」伺服器
+  - 登入資訊請查看 `.env`（`PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD`）
+  - 登入後左側會看到「ruby_on_rag_postgres」伺服器，第一次連線需輸入 `POSTGRES_PASSWORD`
+
+### 如果需要重置環境
+
+若需要重建開發環境，且**資料庫內的資料可以捨棄**，建議先執行以下指令停止並移除所有服務、並刪除 volume：
+如此，重新啟動才會觸發資料庫建立、初始連線等初始化流程。
+
+```bash
+docker compose down -v
+```
+
+再確認 volume 已完全移除：
+
+```bash
+docker volume ls
+```
 
 ---
 
@@ -239,7 +238,7 @@ bin/dev
 
 ---
 
-## RAG 工作原理
+## 本專案 RAG 基本流程
 
 ### 問答流程
 
@@ -275,7 +274,7 @@ bin/dev
 
 #### 單純向量搜尋（預設）
 - 根據餘弦相似度排序
-- 速度快
+- 速度相較快
 - 可能回傳語義相似但內容重複的結果
 
 #### MMR 多樣性搜尋（選用）
@@ -283,90 +282,6 @@ bin/dev
 - 減少重複內容
 - 計算量較大
 - 透過 `USE_MMR=true` 啟用
-
----
-
-## 文件索引
-
-### 切塊策略
-
-1. **結構解析**
-   - 識別 Markdown 標題階層（# ## ### ...）
-   - 保留完整的 Section 路徑
-
-2. **文本切塊**
-   - 以段落為單位切分
-   - 使用 pragmatic_segmenter 進行語言感知的句子切分
-   - 支援多語言（中文、英文、日文、韓文等）
-   - 保持段落完整性
-   - Token 數量控制在 CHUNK_SIZE 以內
-   - 相鄰 chunk 之間有 CHUNK_OVERLAP 重疊
-
-3. **Metadata 保留**
-   - 檔案名稱
-   - 文件語言
-   - Section 階層路徑
-   - Chunk 索引
-   - Token 數量
-
-### 向量化與儲存
-
-切塊、embedding、儲存邏輯封裝在 `Document::Indexable` concern，呼叫 `document.index!` 即可完整執行：
-
-```ruby
-# Document model 透過 Document::Indexable concern 提供 index! 方法
-document.index!
-
-# index! 內部流程：
-# 1. 切塊（依文件語言做句子邊界切分）
-# 2. 批次呼叫 OpenAI Embeddings API
-# 3. 儲存 chunks 到 PostgreSQL + pgvector
-```
-
----
-
-## 調整參數
-
-環境變數可以針對不同使用情境進行調整，詳細說明請參考 [.env.example](.env.example)。
-
-### 常見調整情境
-
-#### 提高檢索精確度（減少雜訊）
-適合：知識庫內容豐富，想要只看到高度相關的結果
-
-```bash
-SIMILARITY_THRESHOLD=0.6       # 提高門檻
-TOOL_TRIGGER_THRESHOLD=0.75
-TOP_K_RESULTS=5                # 減少回傳數量
-```
-
-#### 提高檢索涵蓋率（擴大搜尋範圍）
-適合：知識庫內容較少，或問題可能有多種相關答案
-
-```bash
-SIMILARITY_THRESHOLD=0.3       # 降低門檻
-TOOL_TRIGGER_THRESHOLD=0.5
-TOP_K_RESULTS=10               # 增加回傳數量
-USE_MMR=true                   # 啟用多樣性搜尋
-```
-
-#### 改善結果多樣性（避免重複內容）
-適合：想要看到不同面向的資訊
-
-```bash
-USE_MMR=true
-MMR_LAMBDA=0.5                 # 平衡相關性與多樣性
-MMR_FETCH_K=30                 # 增加候選集
-```
-
-#### 調整 LLM 回答風格
-
-```bash
-OPENAI_TEMPERATURE=1.0         # 更有創意（0.0-2.0，預設 0.7）
-OPENAI_MAX_TOKENS=3000         # 更長的回答（預設 2000）
-```
-
-更多參數說明和使用建議請參考 [.env.example](.env.example) 中的詳細註解。
 
 ---
 
@@ -407,7 +322,8 @@ OPENAI_MAX_TOKENS=3000         # 更長的回答（預設 2000）
 │   ├── migrate/
 │   └── schema.rb
 ├── storage/                  # ActiveStorage 本地儲存目錄
-├── docker-compose.yml        # Dev Container 服務定義
+├── docker-compose.yml        # Dev Container 服務定義（application / postgres / pgAdmin）
+├── pgadmin-servers.json      # pgAdmin 連線預設設定
 ├── .env.example              # 環境變數範例
 ├── Gemfile
 └── README.md
