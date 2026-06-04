@@ -158,8 +158,9 @@ cp .env.example .env
 # 必填：設定 OpenAI API Key
 OPENAI_API_KEY=sk-...
 
-# 視系統調整 UID/GID（查詢方式：執行 `id -u` 和 `id -g`）
-# macOS 通常是 501/20，Linux 通常是 1000/1000
+# 視系統調整 UID/GID
+# macOS 通常是 501/20，Linux 通常是 1000/1000 （查詢方式：執行 `id -u` 和 `id -g`）
+# windows 通常保持 1000/1000 即可
 USER_UID=1000
 USER_GID=1000
 ```
