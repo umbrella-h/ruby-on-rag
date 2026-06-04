@@ -1,5 +1,7 @@
 # Ruby on RAG - AI 知識庫問答應用程式
 
+> [English version below](#english-version)
+
 基於 Rails 8 開發的 RAG (Retrieval-Augmented Generation) 應用程式，使用 **[RubyLLM](https://github.com/alexrudall/ruby_llm)** 整合 OpenAI API，搭配 PostgreSQL pgvector 提供智慧文件檢索和對話功能。
 
 ## 目錄
@@ -78,7 +80,7 @@
 - **Puma** Web Server
 - **ActiveStorage**（本地檔案儲存）
 
-### AI / ML
+### NLP / LLM
 - **[RubyLLM](https://github.com/alexrudall/ruby_llm)** - 核心 LLM 整合框架
   - 統一的 LLM API 介面
   - Function Calling 工具整合
@@ -104,11 +106,6 @@
 - **Solid Queue**（工作佇列）：已啟用。排程分為 `high_priority`（聊天回應、Turbo broadcast）與 `default`（文件索引）兩個 queue，確保大量索引時聊天仍保持流暢。
 - **Solid Cable**（即時通訊）：已啟用。WebSocket 廣播透過資料庫轉發，支援較大的訊息 payload。
 - **Solid Cache**（快取）：尚未啟用，目前沿用 Rails 預設的記憶體快取。
-
-### 開發工具
-- **Docker** + **Docker Compose**
-- **VS Code Dev Container**
-- **pgAdmin** 4（資料庫管理）
 
 ---
 
@@ -189,12 +186,6 @@ Dev Container 啟動後，在終端機執行：
 bin/setup
 ```
 
-這會依序執行：
-- `bundle install`（安裝相依套件）
-- `bin/rails db:prepare`（建立資料表，新環境載入 schema、舊環境跑 migration）
-- `bin/rails ruby_llm:load_models`（拉取模型清單）
-- `bin/dev`（啟動 Rails server、Tailwind CSS watcher、Solid Queue worker）
-
 > **如果只需要啟動伺服器**：直接執行 `bin/dev` 即可。
 
 > 各步驟的細節請參考 [bin/setup](bin/setup) 與 [bin/dev](bin/dev) 。
@@ -202,6 +193,8 @@ bin/setup
 #### 7. 存取應用程式
 
 - **應用程式**：http://localhost:33000
+  - **聊天**：http://localhost:33000/chats
+  - **文件管理**：http://localhost:33000/documents
 - **pgAdmin**：http://localhost:30080
   - 登入資訊請查看 `.env`（`PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD`）
   - 登入後點擊左側展開 Servers，可以看到「ruby_on_rag_postgres」伺服器，第一次連線會跳出需輸入密碼 `POSTGRES_PASSWORD` 的對話框
@@ -348,5 +341,347 @@ docker volume ls
 ---
 
 ## 授權
+
+MIT License
+
+---
+
+## English Version
+
+> [回到中文版](#ruby-on-rag---ai-知識庫問答應用程式)
+
+A RAG (Retrieval-Augmented Generation) application built with Rails 8, using **[RubyLLM](https://github.com/alexrudall/ruby_llm)** to integrate the OpenAI API with PostgreSQL pgvector for intelligent document retrieval and conversational Q&A.
+
+### Table of Contents (EN)
+
+- [About](#about)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Development Setup](#development-setup)
+- [Environment Variables](#environment-variables)
+- [RAG Workflow](#rag-workflow)
+- [Project Structure](#project-structure)
+
+---
+
+### About
+
+This project is a **teaching and demonstration** RAG application. Its main goals are:
+
+#### Goals
+- **Showcase Ruby ecosystem support**: demonstrate that a complete RAG pipeline is achievable with Ruby on Rails and related gems.
+- **Explore a trending Ruby LLM library**: use [RubyLLM](https://github.com/alexrudall/ruby_llm), which has been gaining traction in the Ruby community.
+- **Practice core RAG concepts**: focus on document chunking, vector retrieval, and LLM integration.
+
+#### Out of Scope
+
+Given the educational focus, the following are intentionally **not included**:
+
+- **Conversation history truncation**: the full history is sent on every turn with no token-budget management. Long conversations may approach the model's context window limit and increase API costs. Production systems should implement truncation strategies (sliding window, summarization compression, etc.).
+- **Advanced Prompt Injection topics**: only a basic prompt is implemented to illustrate the RAG flow. Prompt Injection security is out of scope for this tutorial.
+- **UI/UX design**: the interface is minimal and focused on feature demonstration.
+- **Deployment configuration**: cloud deployment setup and best practices are not covered.
+- **Cloud storage integration**: only ActiveStorage local storage is configured; S3/Azure/GCS are not set up.
+
+> This project is a good starting point for learning RAG concepts and Ruby LLM integration. For production use, supplement it according to your requirements.
+
+---
+
+### Features
+
+#### Smart Chat
+- Answer questions based on uploaded document content
+- Real-time streaming responses (via Turbo Streams)
+- Full conversation history
+
+#### Document Management
+- Upload Markdown documents to the knowledge base via the Web UI
+- Multilingual support (Chinese, English, Japanese, Korean, etc.)
+- Automatic document chunking and indexing
+- Batch upload and indexing
+- Document re-indexing
+- Document status tracking (creating, indexed, error, etc.)
+- ActiveStorage local storage
+
+#### Text Retrieval
+- Vector similarity search (powered by pgvector)
+- MMR (Maximal Marginal Relevance) diversity retrieval
+- Two-stage search strategy:
+  1. Automatic vector search
+  2. LLM tool-assisted search (Agentic RAG with Function Calling, triggered when initial results are low quality)
+
+#### Source Tracking
+- Automatic source attribution for answers
+- Display of relevant document snippets and similarity scores
+- Full document hierarchy path (section information)
+- Traceable back to the original document
+
+---
+
+### Tech Stack
+
+#### Backend
+- **Ruby** 3.3.11
+- **Rails** 8.1.3
+- **PostgreSQL** 15 + **pgvector** extension
+- **neighbor** gem (pgvector integration)
+- **Puma** Web Server
+- **ActiveStorage** (local file storage)
+
+#### NLP / LLM
+- **[RubyLLM](https://github.com/alexrudall/ruby_llm)** — core LLM integration framework
+  - Unified LLM API interface
+  - Function Calling / tool integration
+  - Streaming responses
+  - Deep Rails integration
+- **OpenAI API**
+  - GPT-4o-mini by default (chat generation)
+  - text-embedding-3-small by default (document vectorization)
+  - Function Calling support
+- **tiktoken_ruby** — token counting and management
+- **pragmatic_segmenter** — multilingual sentence boundary segmentation
+
+#### Frontend
+- **Hotwire** (Turbo + Stimulus)
+- **Tailwind CSS** 4
+- **ImportMap** (JavaScript management)
+
+#### Background Jobs
+
+Uses Rails 8's Solid family, replacing Redis with PostgreSQL — all state shares the single `ruby_on_rag` database:
+
+- **Solid Queue** (job queue): enabled. Two queues: `high_priority` (chat responses, Turbo broadcasts) and `default` (document indexing), keeping chat responsive during heavy indexing.
+- **Solid Cable** (real-time): enabled. WebSocket broadcasts relay through the database, supporting larger message payloads.
+- **Solid Cache** (caching): not yet enabled; using Rails default in-memory cache.
+
+---
+
+### Development Setup
+
+#### Prerequisites
+
+- Docker
+- VS Code + Dev Containers extension
+
+#### Service Architecture
+
+The project uses Docker Compose to manage the following services:
+
+##### 1. Application (Ruby on Rails)
+- **Container name**: `ruby-on-rag-development`
+- **Port**: `33000` → container `3000`
+
+##### 2. PostgreSQL (with pgvector)
+- **Container name**: `ruby-on-rag-postgres`
+- **Image**: `pgvector/pgvector:pg15`
+- **Port**: `35432` → container `5432`
+- **Database created automatically**: `ruby_on_rag`
+
+##### 3. pgAdmin
+- **Container name**: `ruby-on-rag-pgadmin`
+- **Image**: `dpage/pgadmin4:latest`
+- **Port**: `30080` → container `80`
+- **URL**: http://localhost:30080
+- **Credentials**: see `PGADMIN_DEFAULT_EMAIL` and `PGADMIN_DEFAULT_PASSWORD` in `.env`
+- **Auto-configured**: PostgreSQL connection settings are loaded on startup; the first connection requires the `POSTGRES_PASSWORD`.
+
+#### Quick Start
+
+##### 1. Copy the config file
+
+```bash
+cp .env.example .env
+```
+
+Then edit `.env`:
+
+```bash
+# Required: set your OpenAI API Key
+OPENAI_API_KEY=sk-...
+
+# Adjust UID/GID to match your system
+# macOS is typically 501/20, Linux is typically 1000/1000 (run `id -u` and `id -g` to check)
+# Windows can usually stay at 1000/1000
+USER_UID=1000
+USER_GID=1000
+```
+
+##### 2. Open in VS Code
+
+```bash
+code .
+```
+
+VS Code usually shows a "Reopen in Container" prompt in the bottom-right corner. Click it to enter the Dev Container.
+
+If the prompt does not appear, trigger it manually: press `Cmd+Shift+P` (or `Ctrl+Shift+P` on Windows/Linux), type `Reopen in Container`, and press Enter.
+
+The Dev Container will automatically:
+- Start PostgreSQL (with pgvector extension)
+- Create the `ruby_on_rag` database (via the `POSTGRES_DB` env var)
+- Start pgAdmin (with the connection pre-loaded)
+
+##### 3. Initialize and start
+
+Once inside the Dev Container, run:
+
+```bash
+bin/setup
+```
+
+> **To start the server only**: run `bin/dev` directly.
+
+> See [bin/setup](bin/setup) and [bin/dev](bin/dev) for details.
+
+##### 4. Access the application
+
+- **Application**: http://localhost:33000
+  - **Chat**: http://localhost:33000/chats
+  - **Document management**: http://localhost:33000/documents
+- **pgAdmin**: http://localhost:30080
+  - Credentials are in `.env` (`PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD`)
+  - After login, expand Servers on the left to find `ruby_on_rag_postgres`; the first connection will prompt for `POSTGRES_PASSWORD`
+
+#### Resetting the environment
+
+If you need to rebuild the dev environment and **can discard all data**, stop and remove all services and volumes:
+
+```bash
+docker compose down -v
+```
+
+Then confirm the volumes are gone:
+
+```bash
+docker volume ls
+```
+
+---
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OPENAI_API_KEY` | (required) | OpenAI API key |
+| `DEFAULT_DOCUMENT_LANGUAGE` | zh | Default document language (zh, en, ja, ko, es, fr, de) |
+| `CHUNK_SIZE` | 1500 | Maximum tokens per document chunk |
+| `CHUNK_OVERLAP` | 64 | Overlapping tokens between adjacent chunks |
+| `TOP_K_RESULTS` | 7 | Number of retrieval results to return |
+| `SIMILARITY_THRESHOLD` | 0.4 | Similarity threshold (higher = stricter) |
+| `TOOL_TRIGGER_THRESHOLD` | 0.6 | Threshold for triggering LLM tool-assisted search |
+
+For detailed parameter explanations, tuning advice, and usage scenarios, see [.env.example](.env.example).
+
+---
+
+### RAG Workflow
+
+#### Q&A Flow
+
+1. **User submits a question**
+2. **Initial vector retrieval**
+   - Convert the question to an embedding
+   - Search pgvector for similar document chunks
+   - Return the top `TOP_K_RESULTS` results
+
+3. **Quality assessment**
+   - Check the highest similarity score
+   - No results found → go to step 4
+   - Score < `TOOL_TRIGGER_THRESHOLD` → go to step 4 (with preliminary results)
+   - Score ≥ `TOOL_TRIGGER_THRESHOLD` → skip to step 5
+
+4. **LLM tool-assisted search (Agentic RAG)** *(optional)*
+   - Uses Function Calling to let the LLM actively invoke the search tool
+   - LLM evaluates initial result quality and decides whether additional search is needed
+   - Generates improved search keywords (Query Rewriting)
+   - Bounded number of additional search iterations
+   - Merges all search results
+
+5. **Generate answer**
+   - LLM answers based strictly on retrieved document content
+   - **Hard constraint**: only knowledge-base content is used; training data is excluded
+   - Sources are annotated
+
+6. **Display result**
+   - Stream the answer (via Turbo Streams)
+   - Show reference sources and similarity scores
+
+#### Search Strategies
+
+##### Standard vector search (default)
+- Ranked by cosine similarity
+- Relatively fast
+- May return semantically similar but repetitive results
+
+##### MMR diversity search (optional)
+- Balances relevance and diversity
+- Reduces duplicate content
+- Higher computational cost
+- Enable with `USE_MMR=true`
+
+---
+
+### Project Structure
+
+```
+.
+├── .devcontainer/            # VS Code Dev Container config
+│   ├── devcontainer.json
+│   └── Dockerfile
+├── app/
+│   ├── agents/               # RubyLLM Agent
+│   │   └── chat_with_doc_agent.rb
+│   ├── controllers/
+│   ├── jobs/
+│   │   ├── chat_response_job.rb          # RubyLLM default mode reference (disabled)
+│   │   ├── chat_with_doc_response_job.rb
+│   │   └── index_document_job.rb
+│   ├── models/
+│   │   ├── concerns/
+│   │   │   ├── document/
+│   │   │   │   ├── chunkable.rb      # chunking logic
+│   │   │   │   ├── embeddable.rb     # embedding / vectorization logic
+│   │   │   │   └── indexable.rb      # indexing orchestration (chunkable + embeddable)
+│   │   │   └── document_chunk/
+│   │   │       └── searchable.rb     # vector retrieval and result formatting
+│   │   ├── chat.rb
+│   │   ├── document.rb
+│   │   ├── document_chunk.rb
+│   │   ├── message.rb
+│   │   ├── model.rb                  # RubyLLM model list cache
+│   │   └── tool_call.rb              # Function Calling record
+│   ├── prompts/
+│   │   └── chat_with_doc_agent/
+│   │       └── instructions.txt.erb  # Agent system prompt
+│   ├── tools/
+│   │   └── document_search.rb        # LLM Function Calling tool
+│   └── views/
+├── config/
+│   ├── initializers/
+│   │   ├── rag_config.rb             # loads rag.yml and openai.yml
+│   │   └── ruby_llm.rb               # LLM model config
+│   ├── database.yml
+│   ├── openai.yml            # OpenAI model and API config
+│   ├── queue.yml
+│   ├── rag.yml               # RAG parameters (chunk size, top-k, thresholds, etc.)
+│   ├── storage.yml
+│   └── cable.yml
+├── db/
+│   ├── migrate/
+│   ├── schema.rb
+│   ├── queue_schema.rb       # Solid Queue schema
+│   ├── cable_schema.rb       # Solid Cable schema
+│   └── cache_schema.rb       # Solid Cache schema (reserved)
+├── storage/                  # ActiveStorage local storage directory
+├── docker-compose.yml        # Dev Container services (application / postgres / pgAdmin)
+├── pgadmin-servers.json      # pgAdmin default connection config
+├── .env.example              # Environment variable template
+├── Gemfile
+└── README.md
+```
+
+---
+
+### License
 
 MIT License
