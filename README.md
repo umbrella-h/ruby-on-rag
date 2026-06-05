@@ -2,7 +2,7 @@
 
 > [English version below](#english-version)
 
-基於 Rails 8 開發的 RAG (Retrieval-Augmented Generation) 應用程式，使用 **[RubyLLM](https://github.com/alexrudall/ruby_llm)** 整合 OpenAI API，搭配 PostgreSQL pgvector 提供智慧文件檢索和對話功能。
+基於 Rails 8 開發的 RAG (Retrieval-Augmented Generation) 應用程式，使用 **[RubyLLM](https://rubyllm.com)** 整合 OpenAI API，搭配 PostgreSQL pgvector 提供智慧文件檢索和對話功能。
 
 ## 目錄
 
@@ -11,7 +11,7 @@
 - [使用到的技術](#使用到的技術)
 - [開發環境設置](#開發環境設置)
 - [環境變數說明](#環境變數說明)
-- [RAG 工作原理](#rag-工作原理)
+- [本專案 RAG 基本流程](#本專案-rag-基本流程)
 - [專案結構](#專案結構)
 
 ---
@@ -22,8 +22,8 @@
 
 ### 專案目標
 - **認識 Ruby 生態系支援**：展示使用 Ruby on Rails 及相關套件，實作完整 RAG 流程的可行性。
-- **探索社群熱門 LLM 工具**：使用近期 Ruby 社群中討論度高的 [RubyLLM](https://github.com/alexrudall/ruby_llm) 套件。
-- **實踐核心概念**：聚焦於 RAG 的核心技術（文件切塊、向量檢索、LLM 整合）。
+- **探索社群熱門 LLM 工具**：使用近期 Ruby 社群中討論度高的 [RubyLLM](https://rubyllm.com) 套件。
+- **實踐核心概念**：學習 RAG 的相關技術與流程（文件切塊、向量檢索、LLM 整合）。
 
 ### 專案範圍說明
 
@@ -43,29 +43,29 @@
 
 ### 智慧對話
 - 根據上傳的文件內容回答問題
-- 即時串流回應（使用 Turbo Streams）
+- 即時串流回應
 - 完整的對話歷史記錄
 
 ### 文件管理
-- 上傳 Markdown 文件到知識庫（透過 Web UI）
+- 上傳 Markdown 文件到知識庫
 - 支援多語言文件（中文、英文、日文、韓文等）
 - 自動文件切塊 (Chunking) 和索引
 - 支援批次上傳和索引
 - 支援文件重新索引
 - 文件狀態追蹤（建立中、已索引、錯誤等）
-- 使用 ActiveStorage 本地儲存
+- 開發環境使用本地儲存
 
 ### 文本檢索
-- 向量相似度搜尋（基於 pgvector）
+- 向量相似度搜尋
 - 支援 MMR (Maximal Marginal Relevance) 多樣性檢索
 - 兩階段搜尋策略：
   1. 系統自動搜尋
-  2. LLM 工具輔助搜尋（Agentic RAG with Function Calling，當初始結果品質不佳時）
+  2. LLM 工具輔助搜尋（Agentic RAG with Function Calling）
 
 ### 來源追蹤
 - 自動標記回答來源
 - 顯示相關文件片段和相似度分數
-- 完整的文件階層路徑（Section 資訊）
+- 文件階層路徑
 - 可追溯回原始文件
 
 ---
@@ -81,12 +81,12 @@
 - **ActiveStorage**（本地檔案儲存）
 
 ### NLP / LLM
-- **[RubyLLM](https://github.com/alexrudall/ruby_llm)** - 核心 LLM 整合框架
+- **[RubyLLM](https://rubyllm.com)** - 核心 LLM 整合框架
   - 統一的 LLM API 介面
   - Function Calling 工具整合
   - Streaming Response 即時回應
   - Rails 深度整合
-  - 快速指令建立 AI 聊天介面）
+  - 快速指令建立 AI 聊天介面
 - **OpenAI API**
   - 預設 GPT-4o-mini（對話生成）
   - 預設 text-embedding-3-small（文件向量化）
@@ -101,7 +101,7 @@
 
 ### 背景任務
 
-使用 Rails 8 的 Solid 家族，以 PostgreSQL 取代 Redis，所有狀態共用同一個 `ruby_on_rag` 資料庫：
+使用 Rails 8 的 Solid 家族，所有狀態共用同一個 PostgreSQL 資料庫：
 
 - **Solid Queue**（工作佇列）：已啟用。排程分為 `high_priority`（聊天回應、Turbo broadcast）與 `default`（文件索引）兩個 queue，確保大量索引時聊天仍保持流暢。
 - **Solid Cable**（即時通訊）：已啟用。WebSocket 廣播透過資料庫轉發，支援較大的訊息 payload。
@@ -130,8 +130,7 @@
 - **映像檔**：`pgvector/pgvector:pg15`
 - **Port**：`35432` → 容器內 `5432`
 - **說明**：PostgreSQL 資料庫，已啟用 pgvector 擴充功能
-- **自動建立的資料庫**：
-  - `ruby_on_rag`
+- **自動建立的資料庫**：由 `POSTGRES_DB` 決定，預設為 `ruby_on_rag`
 
 #### 3. pgAdmin
 - **容器名稱**：`ruby-on-rag-pgadmin`
@@ -140,6 +139,8 @@
 - **網址**：http://localhost:30080
 - **登入資訊**：請查看 `.env` 中的 `PGADMIN_DEFAULT_EMAIL` 和 `PGADMIN_DEFAULT_PASSWORD`
 - **自動配置**：PostgreSQL 連線設定會在啟動時自動載入，登入後第一次連線需輸入資料庫密碼（`POSTGRES_PASSWORD`）
+
+> **注意**：`pgadmin-servers.json` 的 `MaintenanceDB` 欄位設定為 `ruby_on_rag`。若你修改了 `.env` 中的 `POSTGRES_DB`，請同步更新此檔案，或是在 pgAdmin 頁面自行設定資料庫連線。
 
 ### 快速開始
 
@@ -175,7 +176,7 @@ VS Code 通常會在右下角跳出「Reopen in Container」提示，點擊即�
 
 Dev Container 會自動：
 - 啟動 PostgreSQL 資料庫（含 pgvector 擴充）
-- 自動建立 `ruby_on_rag` 資料庫（透過 `POSTGRES_DB` 環境變數）
+- 自動建立資料庫（名稱由 `POSTGRES_DB` 決定）
 - 啟動 pgAdmin（已預先載入連線設定）
 
 #### 3. 初始化並啟動
@@ -190,7 +191,7 @@ bin/setup
 
 > 各步驟的細節請參考 [bin/setup](bin/setup) 與 [bin/dev](bin/dev) 。
 
-#### 7. 存取應用程式
+#### 4. 存取應用程式
 
 - **應用程式**：http://localhost:33000
   - **聊天**：http://localhost:33000/chats
@@ -350,7 +351,7 @@ MIT License
 
 > [回到中文版](#ruby-on-rag---ai-知識庫問答應用程式)
 
-A RAG (Retrieval-Augmented Generation) application built with Rails 8, using **[RubyLLM](https://github.com/alexrudall/ruby_llm)** to integrate the OpenAI API with PostgreSQL pgvector for intelligent document retrieval and conversational Q&A.
+A RAG (Retrieval-Augmented Generation) application built with Rails 8, using **[RubyLLM](https://rubyllm.com)** to integrate the OpenAI API with PostgreSQL pgvector for intelligent document retrieval and conversational Q&A.
 
 ### Table of Contents (EN)
 
@@ -370,8 +371,8 @@ This project is a **teaching and demonstration** RAG application. Its main goals
 
 #### Goals
 - **Showcase Ruby ecosystem support**: demonstrate that a complete RAG pipeline is achievable with Ruby on Rails and related gems.
-- **Explore a trending Ruby LLM library**: use [RubyLLM](https://github.com/alexrudall/ruby_llm), which has been gaining traction in the Ruby community.
-- **Practice core RAG concepts**: focus on document chunking, vector retrieval, and LLM integration.
+- **Explore a trending Ruby LLM library**: use [RubyLLM](https://rubyllm.com), which has been gaining traction in the Ruby community.
+- **Practice core RAG concepts**: learn about the techniques and workflow of document chunking, vector retrieval, and LLM integration.
 
 #### Out of Scope
 
@@ -391,29 +392,29 @@ Given the educational focus, the following are intentionally **not included**:
 
 #### Smart Chat
 - Answer questions based on uploaded document content
-- Real-time streaming responses (via Turbo Streams)
+- Real-time streaming responses
 - Full conversation history
 
 #### Document Management
-- Upload Markdown documents to the knowledge base via the Web UI
+- Upload Markdown documents to the knowledge base
 - Multilingual support (Chinese, English, Japanese, Korean, etc.)
 - Automatic document chunking and indexing
 - Batch upload and indexing
 - Document re-indexing
 - Document status tracking (creating, indexed, error, etc.)
-- ActiveStorage local storage
+- Local storage for development
 
 #### Text Retrieval
 - Vector similarity search (powered by pgvector)
 - MMR (Maximal Marginal Relevance) diversity retrieval
 - Two-stage search strategy:
   1. Automatic vector search
-  2. LLM tool-assisted search (Agentic RAG with Function Calling, triggered when initial results are low quality)
+  2. LLM tool-assisted search (Agentic RAG with Function Calling)
 
 #### Source Tracking
 - Automatic source attribution for answers
 - Display of relevant document snippets and similarity scores
-- Full document hierarchy path (section information)
+- Document hierarchy path
 - Traceable back to the original document
 
 ---
@@ -429,11 +430,12 @@ Given the educational focus, the following are intentionally **not included**:
 - **ActiveStorage** (local file storage)
 
 #### NLP / LLM
-- **[RubyLLM](https://github.com/alexrudall/ruby_llm)** — core LLM integration framework
+- **[RubyLLM](https://rubyllm.com)** — core LLM integration framework
   - Unified LLM API interface
   - Function Calling / tool integration
   - Streaming responses
   - Deep Rails integration
+  - Quick scaffolding for AI chat interfaces
 - **OpenAI API**
   - GPT-4o-mini by default (chat generation)
   - text-embedding-3-small by default (document vectorization)
@@ -448,7 +450,7 @@ Given the educational focus, the following are intentionally **not included**:
 
 #### Background Jobs
 
-Uses Rails 8's Solid family, replacing Redis with PostgreSQL — all state shares the single `ruby_on_rag` database:
+Uses Rails 8's Solid family — all state shares the same PostgreSQL database:
 
 - **Solid Queue** (job queue): enabled. Two queues: `high_priority` (chat responses, Turbo broadcasts) and `default` (document indexing), keeping chat responsive during heavy indexing.
 - **Solid Cable** (real-time): enabled. WebSocket broadcasts relay through the database, supporting larger message payloads.
@@ -475,7 +477,7 @@ The project uses Docker Compose to manage the following services:
 - **Container name**: `ruby-on-rag-postgres`
 - **Image**: `pgvector/pgvector:pg15`
 - **Port**: `35432` → container `5432`
-- **Database created automatically**: `ruby_on_rag`
+- **Database created automatically**: set by `POSTGRES_DB`, defaults to `ruby_on_rag`
 
 ##### 3. pgAdmin
 - **Container name**: `ruby-on-rag-pgadmin`
@@ -484,6 +486,8 @@ The project uses Docker Compose to manage the following services:
 - **URL**: http://localhost:30080
 - **Credentials**: see `PGADMIN_DEFAULT_EMAIL` and `PGADMIN_DEFAULT_PASSWORD` in `.env`
 - **Auto-configured**: PostgreSQL connection settings are loaded on startup; the first connection requires the `POSTGRES_PASSWORD`.
+
+> **Note**: `pgadmin-servers.json` sets `MaintenanceDB` to `ruby_on_rag`. If you change `POSTGRES_DB` in `.env`, update this file accordingly, or configure the connection manually in pgAdmin.
 
 #### Quick Start
 
@@ -518,7 +522,7 @@ If the prompt does not appear, trigger it manually: press `Cmd+Shift+P` (or `Ctr
 
 The Dev Container will automatically:
 - Start PostgreSQL (with pgvector extension)
-- Create the `ruby_on_rag` database (via the `POSTGRES_DB` env var)
+- Create the database (name set by `POSTGRES_DB`)
 - Start pgAdmin (with the connection pre-loaded)
 
 ##### 3. Initialize and start
