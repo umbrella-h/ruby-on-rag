@@ -144,7 +144,7 @@ Adjust `CHUNK_SIZE`, `CHUNK_OVERLAP`, `TOP_K_RESULTS`, and `SIMILARITY_THRESHOLD
 
 ##### Explore RubyLLM
 
-Browse the [RubyLLM docs](https://rubyllm.com) and try integrating features the project hasn't used yet (e.g. Vision, Audio, Batch API).
+Browse the [RubyLLM docs](https://rubyllm.com) and try integrating features the project hasn't used yet.
 
 #### Advanced
 
