@@ -278,6 +278,19 @@ docker volume ls
 - 計算量較大
 - 透過 `USE_MMR=true` 啟用
 
+### 程式碼對應
+
+上半場介紹的 NLP 概念在本專案的對應位置：
+
+| 概念 | 程式碼位置 | 說明 |
+|------|-----------|------|
+| 文件切塊（Chunking） | `app/models/concerns/document/chunkable.rb` | Markdown 結構解析、段落切分、滑動視窗、token 計算 |
+| 向量化（Embedding） | `app/models/concerns/document/embeddable.rb` | 呼叫 OpenAI embedding API，批次生成向量 |
+| 索引流程（Indexing） | `app/models/concerns/document/indexable.rb` | 組合 chunkable + embeddable，將 chunk 存入 DB |
+| 向量檢索（Retrieval） | `app/models/concerns/document_chunk/searchable.rb` | 餘弦相似度搜尋、MMR 多樣性篩選、結果格式化 |
+| LLM 工具搜尋（Function Calling） | `app/tools/document_search.rb` | 讓 LLM 主動呼叫的搜尋工具定義 |
+| 完整問答流程 | `app/jobs/chat_with_doc_response_job.rb` | 串起向量檢索 → 品質評估 → 工具搜尋 → 生成回答的完整流程 |
+
 ---
 
 ## 專案結構
@@ -622,6 +635,19 @@ For detailed parameter explanations, tuning advice, and usage scenarios, see [.e
 - Reduces duplicate content
 - Higher computational cost
 - Enable with `USE_MMR=true`
+
+#### Where to Find It in Code
+
+The NLP concepts from the first half of the session map to these files:
+
+| Concept | File | Description |
+|---------|------|-------------|
+| Chunking | `app/models/concerns/document/chunkable.rb` | Markdown structure parsing, paragraph splitting, sliding window, token counting |
+| Embedding | `app/models/concerns/document/embeddable.rb` | Calls the OpenAI embedding API and generates vectors in batches |
+| Indexing pipeline | `app/models/concerns/document/indexable.rb` | Orchestrates chunkable + embeddable and persists chunks to the DB |
+| Vector retrieval | `app/models/concerns/document_chunk/searchable.rb` | Cosine similarity search, MMR diversity filtering, result formatting |
+| LLM tool search (Function Calling) | `app/tools/document_search.rb` | Search tool definition invoked by the LLM via Function Calling |
+| Full Q&A flow | `app/jobs/chat_with_doc_response_job.rb` | Wires together retrieval → quality check → tool search → answer generation |
 
 ---
 
